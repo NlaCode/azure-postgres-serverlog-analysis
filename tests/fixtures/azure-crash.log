@@ -1,0 +1,76 @@
+2031-03-14 17:00:05 UTC-65a10000.1a0-ERROR:  function pg_stat_statements(boolean) does not exist at character 52","hint": "No function matches the given name and argument types. You might need to add explicit type casts.","statement": "/* service='datadog-agent' */ SELECT COUNT(*) FROM pg_stat_statements(false)
+2031-03-14 17:00:05 UTC-65a10001.1a1-ERROR:  relation \"pg_stat_statements_info\" does not exist at character 51","statement": "/* service='datadog-agent' */ SELECT dealloc FROM pg_stat_statements_info
+2031-03-14 17:00:05 UTC-65a10000.1a0-ERROR:  relation \"pg_stat_statements\" does not exist at character 47","statement": "/* service='datadog-agent' */ SELECT *\n  FROM pg_stat_statements as pg_stat_statements\n  LEFT JOIN pg_roles\n         ON pg_stat_statements.userid = pg_roles.oid\n  LEFT JOIN pg_database\n         ON pg_stat_statements.dbid = pg_database.oid\n  WHERE query != '<insufficient privilege>'\n  AND query NOT LIKE '/* DDIGNORE */%'\n  \n  \n  LIMIT 0
+2031-03-14 17:00:11 UTC-65a10001.1a1-ERROR:  permission denied for view pg_shadow","context": "PL/pgSQL function datadog.explain_statement(text) line 8 at FETCH","statement": "/* DDIGNORE */ /* service='datadog-agent' */ SELECT datadog.explain_statement($stmt$EXECUTE dd_stmt(null)$stmt$)
+2031-03-14 17:00:12 UTC-65a10002.1a2-LOG:  [pg-availability]: current_lsn: A/00001000, current_lsn_counter: 6, spi_return_msg: SPI_OK_UPDATE
+2031-03-14 17:00:15 UTC-65a10000.1a0-ERROR:  function pg_stat_statements(boolean) does not exist at character 52","hint": "No function matches the given name and argument types. You might need to add explicit type casts.","statement": "/* service='datadog-agent' */ SELECT COUNT(*) FROM pg_stat_statements(false)
+2031-03-14 17:00:15 UTC-65a10001.1a1-ERROR:  relation \"pg_stat_statements_info\" does not exist at character 51","statement": "/* service='datadog-agent' */ SELECT dealloc FROM pg_stat_statements_info
+2031-03-14 17:00:15 UTC-65a10000.1a0-ERROR:  relation \"pg_stat_statements\" does not exist at character 47","statement": "/* service='datadog-agent' */ SELECT *\n  FROM pg_stat_statements as pg_stat_statements\n  LEFT JOIN pg_roles\n         ON pg_stat_statements.userid = pg_roles.oid\n  LEFT JOIN pg_database\n         ON pg_stat_statements.dbid = pg_database.oid\n  WHERE query != '<insufficient privilege>'\n  AND query NOT LIKE '/* DDIGNORE */%'\n  \n  \n  LIMIT 0
+2031-03-14 17:00:23 UTC-65a10003.1a3-LOG:  disconnection: session time: 1:01:12.543 user=app_user database=appdb host=[local]
+2031-03-14 17:00:23 UTC-65a10004.1a4-LOG:  connection received: host=127.0.0.1 port=37422
+2031-03-14 17:00:23 UTC-65a10004.1a4-LOG:  [Microsoft Entra] aad_tenant_id is NULL
+2031-03-14 17:00:23 UTC-65a10004.1a4-LOG:  connection authenticated: identity=\"CN=azuresu.example.database.azure.com\" method=cert (/datadrive/pg/data/pg_hba.conf:12)
+2031-03-14 17:00:23 UTC-65a10004.1a4-LOG:  connection authorized: user=azuresu database=postgres application_name=psql SSL enabled (protocol=TLSv1.3, cipher=TLS_AES_256_GCM_SHA384, bits=256)
+2031-03-14 17:00:23 UTC-65a10004.1a4-LOG:  disconnection: session time: 0:00:00.045 user=azuresu database=postgres host=127.0.0.1 port=37422
+2031-03-14 17:02:03 UTC-65a10002.1a5-LOG:  pg_qs: qs bgworker: worker woke up and performed operations, with query data store as on
+2031-03-14 17:02:03 UTC-65a10002.1a5-LOG:  pg_qs: qs bgworker: instanceType=primary, default_transaction_read_only=false
+2031-03-14 17:02:17 UTC-65a10005.1a6-LOG:  connection authorized: user=datadog database=azure_sys application_name=datadog-agent SSL enabled (protocol=TLSv1.3, cipher=TLS_AES_256_GCM_SHA384, bits=256)
+2031-03-14 17:02:25 UTC-65a10006.1a7-LOG:  disconnection: session time: 0:01:29.012 user=azuresu database=postgres host=127.0.0.1 port=46156
+2031-03-14 17:20:01 UTC-65a10007.1a8-LOG:  connection received: host=10.0.0.50 port=40001
+2031-03-14 17:20:01 UTC-65a10007.1a8-LOG:  connection authenticated: user=\"app_user\" method=scram-sha-256 (/datadrive/pg/data/pg_hba.conf:20)
+2031-03-14 17:20:01 UTC-65a10007.1a8-LOG:  connection authorized: user=app_user database=appdb application_name=my web app SSL enabled (protocol=TLSv1.3, cipher=TLS_AES_256_GCM_SHA384, bits=256)
+2031-03-14 17:20:05 UTC-65a10007.1a8-ERROR:  null value in column \"col_ref\" of relation \"tbl_item\" violates not-null constraint","detail": "Failing row contains (1, ?, null).","schema_name": "public","table_name": "tbl_item","column_name": "col_ref","statement": "INSERT INTO \"tbl_item\" (\"id\", \"col_ref\")\n\tVALUES (1, NULL)"
+2031-03-14 17:20:06 UTC-65a10007.1a8-ERROR:  relation \"tbl_missing\" does not exist at character 15","statement": "SELECT * FROM \"tbl_missing\""
+2031-03-14 17:20:30 UTC-65a10007.1a8-LOG:  disconnection: session time: 0:00:29.100 user=app_user database=appdb host=10.0.0.50 port=40001
+2031-03-14 17:21:00 UTC-65a10008.1a9-LOG:  connection received: host=10.0.0.51 port=40002
+2031-03-14 17:21:00 UTC-65a10008.1a9-LOG:  connection authorized: user=app_user database=appdb application_name=my web app SSL enabled (protocol=TLSv1.3, cipher=TLS_AES_256_GCM_SHA384, bits=256)
+2031-03-14 17:21:00 UTC-65a10008.1a9-LOG:  disconnection: session time: 0:00:00.200 user=app_user database=appdb host=10.0.0.51 port=40002
+2031-03-14 17:22:00 UTC-65a10009.1aa-LOG:  connection received: host=10.0.0.52 port=40003
+2031-03-14 17:22:00 UTC-65a10009.1aa-LOG:  connection authorized: user=app_user database=appdb application_name=my web app SSL enabled (protocol=TLSv1.3, cipher=TLS_AES_256_GCM_SHA384, bits=256)
+2031-03-14 17:25:21 UTC-65a10002.1ab-LOG:  checkpoint starting: time
+2031-03-14 17:34:21 UTC-65a10002.1ab-LOG:  checkpoint complete: wrote 94657 buffers (4.5%), wrote 5 SLRU buffers; 0 WAL file(s) added, 0 removed, 29 recycled; write=539.865 s, sync=0.010 s, total=539.980 s; sync files=223, longest=0.007 s, average=0.001 s; distance=399596 kB, estimate=1176742 kB; lsn=A/00001400, redo lsn=A/00001800
+2031-03-14 17:38:00 UTC-65a10002.1ac-LOG:  client backend (PID 4242) was terminated by signal 9: Killed","detail": "Failed process was running: SELECT \"tbl_widget\".\"id\", \"tbl_widget\".\"name\" FROM \"tbl_widget\" WHERE \"tbl_widget\".\"owner_id\" = 'x' ORDER BY \"tbl_widget\".\"id\" LIMIT 100"
+2031-03-14 17:38:00 UTC-65a10002.1ac-LOG:  terminating any other active server processes
+2031-03-14 17:38:00 UTC-65a1000a.1ad-LOG:  connection received: host=[local]
+2031-03-14 17:38:00 UTC-65a1000a.1ad-FATAL:  the database system is in recovery mode
+2031-03-14 17:38:00 UTC-65a1000a.1ae-LOG:  connection received: host=[local]
+2031-03-14 17:38:00 UTC-65a1000a.1ae-FATAL:  the database system is in recovery mode
+2031-03-14 17:38:00 UTC-65a1000a.1af-LOG:  connection received: host=10.0.0.10 port=1878
+2031-03-14 17:38:00 UTC-65a1000a.1af-FATAL:  the database system is in recovery mode
+2031-03-14 17:38:01 UTC-65a1000b.1b0-LOG:  connection received: host=10.0.0.11 port=1616
+2031-03-14 17:38:01 UTC-65a1000b.1b0-FATAL:  the database system is in recovery mode
+2031-03-14 17:38:03 UTC-65a1000c.1b1-LOG:  connection received: host=10.0.0.12 port=5316
+2031-03-14 17:38:03 UTC-65a1000c.1b1-FATAL:  the database system is in recovery mode
+2031-03-14 17:38:05 UTC-65a10002.1ac-LOG:  issuing SIGKILL to recalcitrant children
+2031-03-14 17:38:05 UTC-65a10002.1ac-LOG:  all server processes terminated; reinitializing
+2031-03-14 17:38:05 UTC-65a1000d.1b2-LOG:  database system was interrupted; last known up at 2031-03-14 17:34:21 UTC
+2031-03-14 17:38:05 UTC-65a1000d.1b2-LOG:  database system was not properly shut down; automatic recovery in progress
+2031-03-14 17:38:05 UTC-65a1000d.1b2-LOG:  redo starts at A/00001800
+2031-03-14 17:38:07 UTC-65a1000e.1b3-LOG:  connection received: host=10.0.0.11 port=5833
+2031-03-14 17:38:07 UTC-65a1000e.1b3-FATAL:  the database system is not yet accepting connections","detail": "Consistent recovery state has not been yet reached.
+2031-03-14 17:38:08 UTC-65a1000f.1b4-LOG:  connection received: host=10.0.0.14 port=4308
+2031-03-14 17:38:08 UTC-65a1000f.1b4-FATAL:  the database system is not yet accepting connections","detail": "Consistent recovery state has not been yet reached.
+2031-03-14 17:38:09 UTC-65a10010.1b5-LOG:  connection received: host=127.0.0.1 port=51026
+2031-03-14 17:38:09 UTC-65a10010.1b5-FATAL:  the database system is not yet accepting connections","detail": "Consistent recovery state has not been yet reached.
+2031-03-14 17:38:09 UTC-65a10010.1b6-LOG:  connection received: host=127.0.0.1 port=51042
+2031-03-14 17:38:09 UTC-65a10010.1b6-FATAL:  the database system is not yet accepting connections","detail": "Consistent recovery state has not been yet reached.
+2031-03-14 17:38:09 UTC-65a10010.1b7-LOG:  connection received: host=127.0.0.1 port=51044
+2031-03-14 17:38:09 UTC-65a10010.1b7-FATAL:  the database system is not yet accepting connections","detail": "Consistent recovery state has not been yet reached.
+2031-03-14 17:38:09 UTC-65a10010.1b8-LOG:  connection received: host=10.0.0.11 port=5120
+2031-03-14 17:38:09 UTC-65a10010.1b8-FATAL:  the database system is not yet accepting connections","detail": "Consistent recovery state has not been yet reached.
+2031-03-14 17:38:11 UTC-65a10011.1b9-LOG:  connection received: host=10.0.0.13 port=1474
+2031-03-14 17:38:11 UTC-65a10011.1b9-FATAL:  the database system is not yet accepting connections","detail": "Consistent recovery state has not been yet reached.
+2031-03-14 17:38:12 UTC-65a1000d.1b2-LOG:  found partial record at A/00001C00, missing contrecord at A/00002000
+2031-03-14 17:38:12 UTC-65a1000d.1b2-LOG:  setting partial record found at A/00001C00, missing contrecord at A/00002000
+2031-03-14 17:38:12 UTC-65a1000d.1b2-LOG:  unexpected pageaddr A/00002400 in WAL segment 000000010000000A00000007, LSN A/00002000, offset 13074432
+2031-03-14 17:38:12 UTC-65a1000d.1b2-LOG:  redo done at A/00002800 system usage: CPU: user: 5.18 s, system: 1.13 s, elapsed: 6.46 s
+2031-03-14 17:38:12 UTC-65a1000d.1b2-LOG:  could not do fast promotion, requesting for an end-of-recovery checkpoint
+2031-03-14 17:38:12 UTC-65a1000d.1ba-LOG:  checkpoint starting: end-of-recovery immediate wait
+2031-03-14 17:38:13 UTC-65a10012.1bb-LOG:  connection received: host=127.0.0.1 port=51052
+2031-03-14 17:38:13 UTC-65a10012.1bc-LOG:  connection received: host=127.0.0.1 port=51050
+2031-03-14 17:38:13 UTC-65a10012.1bc-FATAL:  the database system is not yet accepting connections","detail": "Consistent recovery state has not been yet reached.
+2031-03-14 17:38:13 UTC-65a10012.1bb-FATAL:  the database system is not yet accepting connections","detail": "Consistent recovery state has not been yet reached.
+2031-03-14 17:38:15 UTC-65a10013.1bd-LOG:  connection received: host=[local]
+2031-03-14 17:38:15 UTC-65a10013.1bd-FATAL:  the database system is not yet accepting connections","detail": "Consistent recovery state has not been yet reached.
+2031-03-14 17:38:28 UTC-65a1000d.1ba-LOG:  checkpoint complete: wrote 271974 buffers (13.0%), wrote 3 SLRU buffers; 0 WAL file(s) added, 0 removed, 51 recycled; write=16.631 s, sync=0.093 s, total=16.889 s; sync files=223, longest=0.089 s, average=0.001 s; distance=1244058 kB, estimate=1244058 kB; lsn=A/00002C00, redo lsn=A/00002C00
+2031-03-14 17:38:28 UTC-65a10002.1ac-LOG:  database system is ready to accept connections

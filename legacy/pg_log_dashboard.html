@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' file: blob:; worker-src blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PostgreSQL Log Analyzer — DBA X-Ray</title>
+<!-- Tudo local: nenhum dado do log sai da máquina e o dashboard funciona offline. -->
+<script src="../vendor/chart.umd.min.js"></script>
+<script src="../vendor/chartjs-plugin-datalabels.min.js"></script>
+<script src="../js/pglog-structured.js"></script>
+<script src="../js/pglog-core.js"></script>
+<script src="../recommendations.js"></script>
+<style>
+  :root {
+    --bg: #f0f2f5; --surface: #ffffff; --surface2: #f8f9fb;
+    --border: #e2e8f0; --text: #1a202c; --text2: #4a5568; --text3: #718096;
+    --primary: #3b82f6; --primary-light: #eff6ff;
+    --green: #10b981; --green-light: #ecfdf5;
+    --red: #ef4444; --red-light: #fef2f2;
+    --orange: #f59e0b; --orange-light: #fffbeb;
+    --purple: #8b5cf6; --purple-light: #f5f3ff;
+    --teal: #14b8a6; --teal-light: #f0fdfa;
+    --shadow: 0 1px 3px rgba(0,0,0,0.08), 0 1px 2px rgba(0,0,0,0.05);
+    --shadow-md: 0 4px 6px -1px rgba(0,0,0,0.07), 0 2px 4px -1px rgba(0,0,0,0.04);
+    --radius: 12px; --radius-sm: 8px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: var(--bg); color: var(--text); font-size: 14px; line-height: 1.5; min-height: 100vh; }
+
+  header { background: var(--surface); border-bottom: 1px solid var(--border); padding: 0 24px; display: flex; align-items: center; gap: 16px; height: 60px; position: sticky; top: 0; z-index: 100; box-shadow: var(--shadow); }
+  .header-logo { width: 32px; height: 32px; background: linear-gradient(135deg, #3b82f6, #14b8a6); border-radius: 8px; display: flex; align-items: center; justify-content: center; color: #fff; font-size: 16px; font-weight: 700; flex-shrink: 0; }
+  header h1 { font-size: 16px; font-weight: 600; white-space: nowrap; }
+  header h1 span { color: var(--text3); font-weight: 400; font-size: 13px; margin-left: 6px; }
+  .header-right { margin-left: auto; display: flex; align-items: center; gap: 12px; }
+  .file-name { color: var(--text3); font-size: 12px; font-family: monospace; max-width: 280px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .btn-upload { background: var(--primary); color: #fff; border: none; border-radius: 6px; padding: 6px 16px; font-size: 13px; cursor: pointer; font-weight: 500; display: inline-flex; align-items: center; gap: 6px; transition: background 0.15s; }
+  .btn-upload:hover { background: #2563eb; }
+  .btn-remove { background: var(--red); color: #fff; border: none; border-radius: 6px; padding: 6px 10px; font-size: 13px; cursor: pointer; font-weight: 500; transition: background 0.15s; display: none; }
+  .btn-remove:hover { background: #dc2626; }
+  input[type="file"] { display: none; }
+  .log-select { background: var(--surface); border: 1px solid var(--border); color: var(--text); border-radius: 6px; padding: 6px 12px; font-size: 12px; font-family: monospace; outline: none; cursor: pointer; max-width: 260px; display: none; }
+
+  .tab-bar { background: var(--surface); border-bottom: 1px solid var(--border); padding: 0 24px; display: flex; gap: 0; position: sticky; top: 60px; z-index: 99; box-shadow: var(--shadow); }
+  .tab-btn { padding: 12px 20px; font-size: 13px; font-weight: 600; color: var(--text3); cursor: pointer; border: none; background: none; border-bottom: 2px solid transparent; transition: all 0.2s; display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+  .tab-btn:hover { color: var(--text2); background: var(--surface2); }
+  .tab-btn.active { color: var(--primary); border-bottom-color: var(--primary); }
+  .tab-btn .tab-icon { font-size: 15px; }
+  .tab-page { display: none; }
+  .tab-page.active { display: block; }
+
+  main { max-width: 1600px; margin: 0 auto; padding: 24px; }
+
+  .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(155px, 1fr)); gap: 16px; margin-bottom: 24px; }
+  .kpi-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; box-shadow: var(--shadow); position: relative; overflow: hidden; transition: box-shadow 0.2s; }
+  .kpi-card:hover { box-shadow: var(--shadow-md); }
+  .kpi-card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px; }
+  .kpi-card.blue::before { background: var(--primary); } .kpi-card.green::before { background: var(--green); }
+  .kpi-card.red::before { background: var(--red); } .kpi-card.orange::before { background: var(--orange); }
+  .kpi-card.purple::before { background: var(--purple); } .kpi-card.teal::before { background: var(--teal); }
+  .kpi-label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text3); margin-bottom: 8px; }
+  .kpi-value { font-size: 26px; font-weight: 700; color: var(--text); line-height: 1; }
+  .kpi-sub { font-size: 11px; color: var(--text3); margin-top: 6px; }
+  .kpi-icon { position: absolute; top: 16px; right: 16px; font-size: 22px; opacity: 0.15; }
+
+  .charts-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 24px; }
+  @media (max-width: 900px) { .charts-row { grid-template-columns: 1fr; } }
+  .chart-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; box-shadow: var(--shadow); }
+  .chart-card.full { grid-column: 1 / -1; }
+  .card-title { font-size: 14px; font-weight: 600; margin-bottom: 4px; display: flex; align-items: center; gap: 8px; }
+  .card-title .dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+  .card-subtitle { font-size: 12px; color: var(--text3); margin-bottom: 16px; }
+
+  .table-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; box-shadow: var(--shadow); margin-bottom: 24px; }
+  .table-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; flex-wrap: wrap; gap: 12px; }
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th { background: var(--surface2); color: var(--text3); font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; padding: 10px 12px; text-align: left; border-bottom: 1px solid var(--border); white-space: nowrap; }
+  td { padding: 10px 12px; border-bottom: 1px solid #f1f5f9; color: var(--text2); vertical-align: middle; }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: var(--surface2); }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 12px; }
+
+  .badge { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: 600; white-space: nowrap; }
+  .badge-fatal { background: var(--red-light); color: var(--red); }
+  .badge-error { background: rgba(239, 68, 68, 0.15); color: var(--red); }
+  .badge-warn  { background: var(--orange-light); color: var(--orange); }
+  .badge-log   { background: var(--primary-light); color: var(--primary); }
+
+  .filter-input { background: var(--surface); border: 1px solid var(--border); color: var(--text); border-radius: 6px; padding: 6px 12px; font-size: 13px; width: 300px; outline: none; }
+  .filter-input:focus { border-color: var(--primary); box-shadow: 0 0 0 2px var(--primary-light); }
+  .filter-select { background: var(--surface); border: 1px solid var(--border); color: var(--text); border-radius: 6px; padding: 6px 12px; font-size: 13px; outline: none; cursor: pointer; }
+
+  .btn-sm { background: var(--surface); color: var(--text2); border: 1px solid var(--border); border-radius: 4px; padding: 4px 10px; font-size: 11px; font-weight: 600; cursor: pointer; transition: all 0.15s; }
+  .btn-sm:hover { border-color: var(--primary); color: var(--primary); }
+  .btn-sm.active { border-color: var(--primary); background: var(--primary-light); color: var(--primary); }
+
+  .section-heading { font-size: 14px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+  .section-count { background: var(--primary-light); color: var(--primary); font-size: 11px; font-weight: 600; padding: 1px 7px; border-radius: 10px; }
+
+  .raw-log-container { background: #1a1d23; color: #d4d4d4; padding: 8px; border-radius: var(--radius-sm); max-height: 500px; overflow-y: auto; font-family: 'Consolas', 'Courier New', monospace; font-size: 12px; line-height: 1.6; }
+  .raw-log-line { padding: 3px 6px; border-bottom: 1px solid #2a2d35; word-break: break-all; white-space: pre-wrap; }
+  .raw-log-line:hover { background: #22262e; }
+
+  .detail-row { display: none; }
+  .detail-row.open { display: table-row; }
+  .detail-row > td { padding: 4px 12px 16px 12px !important; background: var(--surface2) !important; }
+
+  .empty-state { text-align: center; padding: 40px; color: var(--text3); font-size: 13px; }
+
+  #loading { position: fixed; inset: 0; background: rgba(240,242,245,0.85); display: none; align-items: center; justify-content: center; z-index: 999; font-size: 15px; font-weight: 600; color: var(--text2); gap: 12px; flex-direction: column; }
+  .spinner { width: 32px; height: 32px; border: 4px solid var(--border); border-top-color: var(--primary); border-radius: 50%; animation: spin 0.8s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .progress-wrap { width: 320px; display: none; flex-direction: column; align-items: center; gap: 6px; }
+  .progress-bar-outer { width: 100%; height: 8px; background: var(--border); border-radius: 4px; overflow: hidden; }
+  .progress-bar-inner { height: 100%; width: 0%; background: linear-gradient(90deg, var(--primary), var(--teal)); border-radius: 4px; transition: width 0.2s; }
+  .progress-text { font-size: 12px; color: var(--text3); font-weight: 400; }
+
+  .switch { position: relative; width: 36px; height: 20px; cursor: pointer; display: inline-block; }
+  .switch input { opacity: 0; width: 0; height: 0; }
+  .switch-track { position: absolute; inset: 0; background: var(--border); border-radius: 10px; transition: background 0.2s; }
+  .switch input:checked + .switch-track { background: var(--primary); }
+  .switch-knob { position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; background: #fff; border-radius: 50%; box-shadow: 0 1px 3px rgba(0,0,0,0.2); transition: transform 0.2s; }
+  .switch input:checked ~ .switch-knob { transform: translateX(16px); }
+  .tab-dark-wrap { margin-left: auto; display: flex; align-items: center; padding: 0 12px; gap: 6px; font-size: 13px; color: var(--text3); }
+
+  .query-cell { max-width: 500px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .duration-slow { color: var(--red); font-weight: 600; }
+  .duration-warn { color: var(--orange); }
+  
+  .rec-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(400px, 1fr)); gap: 16px; padding: 16px; }
+  .rec-card { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 16px; box-shadow: var(--shadow); border-left: 4px solid var(--primary); display:flex; flex-direction:column; }
+  .rec-card.CRITICAL { border-left-color: var(--red); }
+  .rec-card.WARNING { border-left-color: var(--orange); }
+  .rec-card.INFO { border-left-color: var(--primary); }
+  .rec-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+  .rec-title { font-weight: 600; font-size: 15px; color: var(--text); }
+  .rec-badge { font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 4px; color: #fff; }
+  .rec-badge.CRITICAL { background: var(--red); }
+  .rec-badge.WARNING { background: var(--orange); }
+  .rec-badge.INFO { background: var(--primary); }
+  .rec-evidence { margin: 0 0 12px 18px; padding: 0; font-size: 12px; color: var(--text2); line-height: 1.5; font-family: monospace; word-break: break-word; }
+  .rec-evidence li { margin-bottom: 3px; }
+  .rec-desc { font-size: 13px; color: var(--text2); line-height: 1.5; margin-bottom: 12px; flex:1; }
+  .rec-link { font-size: 13px; color: var(--primary); text-decoration: none; font-weight: 500; align-self: flex-start; }
+  .rec-link:hover { text-decoration: underline; }
+  .rec-actions { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-top: auto; }
+  .rec-goto { font-size: 12px; color: var(--text3); background: var(--surface2, var(--bg)); border: 1px solid var(--border); border-radius: 5px; padding: 4px 10px; cursor: pointer; font-weight: 500; transition: all .15s ease; white-space: nowrap; }
+  .rec-goto:hover { color: var(--primary); border-color: var(--primary); }
+  .rec-docs-wrap { position: relative; }
+  .rec-docs-btn { font-size: 13px; color: var(--primary); background: none; border: none; cursor: pointer; font-weight: 500; padding: 0; }
+  .rec-docs-btn:hover { text-decoration: underline; }
+  .rec-refs-popup { display: none; position: absolute; bottom: calc(100% + 8px); left: 0; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; box-shadow: 0 8px 24px rgba(0,0,0,.18); padding: 10px 0; min-width: 320px; max-width: 420px; z-index: 500; }
+  .rec-refs-popup.open { display: block; }
+  .rec-refs-popup::after { content: ''; position: absolute; top: 100%; left: 20px; border: 7px solid transparent; border-top-color: var(--border); }
+  .rec-refs-popup::before { content: ''; position: absolute; top: 100%; left: 21px; border: 6px solid transparent; border-top-color: var(--surface); z-index: 1; }
+  .rec-ref-item { display: flex; align-items: flex-start; gap: 8px; padding: 7px 14px; text-decoration: none; color: var(--text2); font-size: 12.5px; line-height: 1.4; transition: background .1s; }
+  .rec-ref-item:hover { background: var(--surface2, rgba(0,0,0,.04)); color: var(--text); }
+  .rec-ref-icon { flex-shrink: 0; font-size: 13px; margin-top: 1px; }
+  .rec-ref-domain { color: var(--text3); font-size: 11px; display: block; margin-top: 1px; }
+  @keyframes rowHighlight { 0%,60% { background: rgba(59,130,246,.22); } 100% { background: transparent; } }
+  .row-highlight { animation: rowHighlight 5s ease-out; }
+
+  body.dark {
+    --bg: #0f172a; --surface: #1e293b; --surface2: #162032;
+    --border: #2d3f55; --text: #f1f5f9; --text2: #cbd5e1; --text3: #94a3b8;
+    --primary-light: #172554; --green-light: #052e16; --red-light: #450a0a;
+    --orange-light: #431407; --purple-light: #2e1065; --teal-light: #042f2e;
+    --shadow: 0 1px 3px rgba(0,0,0,0.5); --shadow-md: 0 4px 6px -1px rgba(0,0,0,0.5);
+  }
+  body.dark td { border-bottom-color: var(--border); }
+  body.dark #loading { background: rgba(15,23,42,0.85); }
+  body.dark .filter-input, body.dark .filter-select, body.dark .log-select { background: var(--surface2); color: var(--text2); }
+  body.dark .detail-row > td { background: var(--surface) !important; }
+
+  .prefix-input { width: 210px; font-family: ui-monospace, Consolas, monospace; font-size: 12px; padding: 5px 10px; }
+  .adv-wrap { position: relative; font-size: 12px; color: var(--text3); }
+  .adv-wrap summary { cursor: pointer; padding: 5px 8px; list-style: none; user-select: none; white-space: nowrap; }
+  .adv-wrap summary::-webkit-details-marker { display: none; }
+  .adv-panel { position: absolute; right: 0; top: 100%; margin-top: 4px; background: var(--surface); border: 1px solid var(--border); border-radius: 6px; box-shadow: var(--shadow-md); padding: 12px; z-index: 1000; width: 340px; display: flex; flex-direction: column; gap: 8px; color: var(--text2); }
+  .adv-panel .prefix-input { width: 100%; box-sizing: border-box; }
+  .adv-note { font-size: 11px; color: var(--text3); }
+  .noise-bar { display: none; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; font-size: 12px; color: var(--text3); }
+  .noise-bar .nz { color: var(--text2); }
+  .badge-noise { display: inline-block; font-size: 10px; padding: 1px 6px; border-radius: 8px; background: var(--surface2); color: var(--text3); border: 1px solid var(--border); margin-left: 6px; }
+  .sample-fields { margin: 2px 0 6px 14px; font-size: 11px; color: var(--text3); }
+  .sample-fields div { white-space: pre-wrap; word-break: break-all; }
+  .sample-fields b { color: var(--text2); }
+  .warn-note { font-size: 12px; color: var(--orange); margin: 6px 0; }
+  .mask-wrap { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text3); white-space: nowrap; }
+  .info-bar { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 8px 14px; margin-bottom: 16px; font-size: 12px; color: var(--text3); display: none; }
+  .info-bar code { font-family: ui-monospace, Consolas, monospace; color: var(--text2); }
+  .info-bar.warn { border-color: var(--orange); color: var(--orange); }
+  .perf-section { margin-bottom: 24px; }
+  .perf-empty { font-size: 12px; color: var(--text3); padding: 16px; text-align: center; }
+  .perf-empty code { font-family: ui-monospace, Consolas, monospace; }
+  .query-full { white-space: pre-wrap; word-break: break-word; max-height: 300px; overflow: auto; }
+  .thr-panel { margin: 0 16px 8px; border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 8px 14px; }
+  .thr-panel summary { cursor: pointer; font-size: 13px; font-weight: 600; color: var(--text2); }
+  .thr-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 8px 16px; margin-top: 12px; }
+  .thr-item { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12px; color: var(--text2); }
+  .thr-item input { width: 100px; text-align: right; }
+</style>
+</head>
+<body>
+
+<div id="loading"><div class="spinner"></div><div id="loading-label">Analisando Log...</div><div class="progress-wrap" id="progressWrap"><div class="progress-bar-outer"><div class="progress-bar-inner" id="progressBar"></div></div><div class="progress-text" id="progressText">0%</div></div></div>
+
+<header>
+  <div class="header-logo">P</div>
+  <h1>PostgreSQL <span>Log Analyzer</span></h1>
+  <div class="header-right">
+    <div id="logMultiSelect" style="position:relative; display:none;">
+      <button class="log-select" id="btnLogDropdown" data-action="toggle-log-dropdown" style="display:inline-block; margin:0; padding:6px 12px; cursor:pointer;">Logs (0) &#9662;</button>
+      <div id="logDropdownPanel" style="display:none; position:absolute; top:100%; right:0; background:var(--surface); border:1px solid var(--border); border-radius:6px; box-shadow:var(--shadow-md); padding:8px; z-index:1000; min-width:280px; max-height:300px; overflow-y:auto; margin-top:4px;"></div>
+    </div>
+    <details class="adv-wrap" id="advancedBox">
+      <summary title="Opções avançadas de leitura">&#9881; Avançado</summary>
+      <div class="adv-panel">
+        <label for="prefixInput">log_line_prefix (vazio = auto-detecção; Azure usa <code>%t-%c-</code>)</label>
+        <input type="text" id="prefixInput" class="filter-input prefix-input" placeholder="auto (Azure: %t-%c-)" title="log_line_prefix do servidor. Vale para os próximos arquivos carregados.">
+        <div class="adv-note">Importação de CSV do Log Analytics, JSON e NDJSON também é aceita (modo avançado): basta carregar o arquivo; o formato é detectado automaticamente.</div>
+      </div>
+    </details>
+    <label class="mask-wrap" title="Mascara IPs, e-mails, literais SQL e valores de chave na tela e nos CSVs exportados">
+      <label class="switch"><input type="checkbox" id="mask-toggle"><span class="switch-track"></span><span class="switch-knob"></span></label>
+      Mascarar dados
+    </label>
+    <input type="file" id="logFileInput" accept=".log,.txt,.csv,.json,.ndjson" multiple>
+    <button class="btn-upload" data-action="pick-file">&#128194; Carregar Log(s)</button>
+  </div>
+</header>
+
+<div class="tab-bar">
+  <button class="tab-btn active" data-tab="overview" id="tab-btn-overview"><span class="tab-icon">&#128202;</span> Visão Geral</button>
+  <button class="tab-btn" data-tab="errors" id="tab-btn-errors"><span class="tab-icon">&#9888;</span> Top Erros</button>
+  <button class="tab-btn" data-tab="connections" id="tab-btn-connections"><span class="tab-icon">&#128279;</span> Conexões</button>
+  <button class="tab-btn" data-tab="performance" id="tab-btn-performance"><span class="tab-icon">&#9201;</span> Performance</button>
+  <button class="tab-btn" data-tab="samples" id="tab-btn-samples"><span class="tab-icon">&#128221;</span> Log Finder</button>
+  <button class="tab-btn" data-tab="recommendations" id="tab-btn-recommendations"><span class="tab-icon">&#128161;</span> Recomendações</button>
+  <div class="tab-dark-wrap">
+    <span>&#9728;</span>
+    <label class="switch" title="Dark mode"><input type="checkbox" id="dark-toggle"><span class="switch-track"></span><span class="switch-knob"></span></label>
+    <span>&#9790;</span>
+  </div>
+</div>
+
+<main>
+
+<!-- ══════ TAB: VISÃO GERAL ══════ -->
+<div class="info-bar" id="parseInfo"></div>
+<div class="noise-bar" id="noiseBar">
+  <label class="mask-wrap" title="Oculta eventos gerados pelo agente de monitoramento (ex.: Datadog) e pela plataforma Azure (pg-availability, pgms_*, azuresu)">
+    <label class="switch"><input type="checkbox" id="noise-toggle" checked><span class="switch-track"></span><span class="switch-knob"></span></label>
+    Ocultar ruído (monitoramento/plataforma)
+  </label>
+  <span id="noise-count"></span>
+</div>
+
+<div class="tab-page active" id="page-overview">
+  <div class="kpi-grid">
+    <div class="kpi-card blue"><div class="kpi-icon">&#128196;</div><div class="kpi-label">Linhas Parseadas</div><div class="kpi-value" id="kpi-total">—</div><div class="kpi-sub">Total de eventos</div></div>
+    <div class="kpi-card red"><div class="kpi-icon">&#10071;</div><div class="kpi-label">FATAL / PANIC</div><div class="kpi-value" id="kpi-fatal">—</div><div class="kpi-sub">Sessões ou servidor abortados</div></div>
+    <div class="kpi-card orange"><div class="kpi-icon">&#9888;</div><div class="kpi-label">ERROR</div><div class="kpi-value" id="kpi-error">—</div><div class="kpi-sub">Queries ou permissões negadas</div></div>
+    <div class="kpi-card purple"><div class="kpi-icon">&#9888;</div><div class="kpi-label">WARNING</div><div class="kpi-value" id="kpi-warning">—</div><div class="kpi-sub">Avisos e alertas do engine</div></div>
+    <div class="kpi-card teal"><div class="kpi-icon">&#128279;</div><div class="kpi-label">Conexões</div><div class="kpi-value" id="kpi-conn">—</div><div class="kpi-sub">Novas conexões recebidas</div></div>
+    <div class="kpi-card purple"><div class="kpi-icon">&#128268;</div><div class="kpi-label">Desconexões</div><div class="kpi-value" id="kpi-disconn">—</div><div class="kpi-sub">Sessões encerradas</div></div>
+    <div class="kpi-card orange"><div class="kpi-icon">&#9201;</div><div class="kpi-label">Queries Lentas</div><div class="kpi-value" id="kpi-slow">—</div><div class="kpi-sub">Eventos "duration:"</div></div>
+    <div class="kpi-card blue"><div class="kpi-icon">&#128190;</div><div class="kpi-label">Checkpoints</div><div class="kpi-value" id="kpi-chk">—</div><div class="kpi-sub">checkpoint complete</div></div>
+  </div>
+
+  <div class="charts-row">
+    <div class="chart-card full" id="card-timeline" style="display:none">
+      <div class="card-title"><span class="dot" style="background:var(--red)"></span>Linha do tempo (por minuto)</div>
+      <div class="card-subtitle">ERROR, FATAL/PANIC e conexões por minuto; faixas vermelhas = indisponibilidade (crash/restart)</div>
+      <div style="height:260px"><canvas id="chartTimeline"></canvas></div>
+    </div>
+    <div class="chart-card" id="card-dbErrors">
+      <div class="card-title"><span class="dot" style="background:var(--purple)"></span>Erros por Banco de Dados</div>
+      <div class="card-subtitle">Distribuição de ERROR/FATAL agrupados por database</div>
+      <div class="warn-note" id="dbErrorsNote" style="display:none"></div>
+      <div style="height:260px" id="dbErrorsWrap"><canvas id="chartDbErrors"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="card-title"><span class="dot" style="background:var(--green)"></span>Distribuição de Severidade</div>
+      <div class="card-subtitle">Proporção de LOG vs WARNING vs ERROR vs FATAL no arquivo</div>
+      <div style="height:260px"><canvas id="chartSeverity"></canvas></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════ TAB: TOP ERROS ══════ -->
+<div class="tab-page" id="page-errors">
+  <div class="table-card">
+    <div class="table-header">
+      <div class="section-heading">Top Padrões de Erro <span class="section-count" id="error-group-count">0</span></div>
+      <div style="display:flex;gap:12px;align-items:center">
+        <div style="font-size:12px;color:var(--text3)">Agrupamento inteligente — clique em "▾ Amostras" para expandir as linhas cruas</div>
+        <button class="btn-sm" data-action="export-errors">&#11015; CSV</button>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table id="errorsTable">
+        <thead><tr>
+          <th style="width:90px">Nível</th>
+          <th style="width:90px;display:none" id="th-sqlstate">SQLSTATE</th>
+          <th style="width:120px">Database</th>
+          <th>Padrão Extraído</th>
+          <th style="width:100px;text-align:right">Ocorrências</th>
+          <th style="width:110px;text-align:center">Amostras</th>
+        </tr></thead>
+        <tbody id="tbody-errors"><tr><td colspan="6" class="empty-state">Carregue um arquivo de log para visualizar.</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ══════ TAB: CONEXÕES ══════ -->
+<div class="tab-page" id="page-connections">
+  <div class="table-card">
+    <div class="table-header">
+      <div class="section-heading" style="display:flex;align-items:center;gap:12px">
+        Atividade de Conexão por Usuário / App <span class="section-count" id="conn-user-count">0</span>
+        <button class="btn-sm" style="font-size:11px;padding:2px 8px;display:none" data-action="reset-conn-sort" id="btn-reset-conn" title="Restaurar agrupamento original por database">Resetar Ordem</button>
+      </div>
+      <div style="font-size:12px;color:var(--text3)">Identifique quais aplicações mais abrem/fecham conexões (churn excessivo)</div>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Database</th><th>Aplicação</th><th>Usuário</th><th style="text-align:right;cursor:pointer;user-select:none" data-sort="conn" id="th-conn" title="Clique para ordenar">Conexões</th><th style="text-align:right;cursor:pointer;user-select:none" data-sort="disconn" id="th-disconn" title="Clique para ordenar">Desconexões</th><th style="text-align:right;cursor:pointer;user-select:none" data-sort="sslerr" id="th-sslerr" title="Clique para ordenar">SSL Errors</th></tr></thead>
+        <tbody id="tbody-conn-users"><tr><td colspan="6" class="empty-state">Carregue um arquivo de log.</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="table-card" id="card-sessions" style="display:none;margin-top:24px">
+    <div class="table-header">
+      <div class="section-heading">Sessões por Usuário / App / Database <span class="section-count" id="sess-count">0</span></div>
+      <div style="font-size:12px;color:var(--text3)" id="sess-summary"></div>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Database</th><th>Aplicação</th><th>Usuário</th><th style="text-align:right">Sessões</th><th style="text-align:right">Duração média (s)</th><th style="text-align:right">Duração máx (s)</th><th style="text-align:right">Curtas (&lt;1s)</th></tr></thead>
+        <tbody id="tbody-sessions"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ══════ TAB: PERFORMANCE ══════ -->
+<div class="tab-page" id="page-performance">
+  <div class="kpi-grid">
+    <div class="kpi-card orange"><div class="kpi-label">Queries Lentas</div><div class="kpi-value" id="pkpi-slow">—</div><div class="kpi-sub" id="pkpi-slow-sub">log_min_duration_statement</div></div>
+    <div class="kpi-card blue"><div class="kpi-label">Checkpoints</div><div class="kpi-value" id="pkpi-chk">—</div><div class="kpi-sub" id="pkpi-chk-sub">log_checkpoints</div></div>
+    <div class="kpi-card teal"><div class="kpi-label">Autovacuum</div><div class="kpi-value" id="pkpi-av">—</div><div class="kpi-sub">log_autovacuum_min_duration</div></div>
+    <div class="kpi-card purple"><div class="kpi-label">Arquivos Temp.</div><div class="kpi-value" id="pkpi-temp">—</div><div class="kpi-sub" id="pkpi-temp-sub">log_temp_files</div></div>
+    <div class="kpi-card red"><div class="kpi-label">Esperas de Lock</div><div class="kpi-value" id="pkpi-lock">—</div><div class="kpi-sub">log_lock_waits</div></div>
+    <div class="kpi-card green"><div class="kpi-label">Ciclo de Vida</div><div class="kpi-value" id="pkpi-life">—</div><div class="kpi-sub">restart / failover / crash</div></div>
+  </div>
+
+  <div class="table-card perf-section">
+    <div class="table-header">
+      <div class="section-heading">Top Queries Lentas (normalizadas) <span class="section-count" id="slow-count">0</span></div>
+      <button class="btn-sm" data-action="export-slow">&#11015; CSV</button>
+    </div>
+    <div class="table-wrap"><table>
+      <thead><tr><th style="text-align:right">Execuções</th><th style="text-align:right">Total (s)</th><th style="text-align:right">Média (ms)</th><th style="text-align:right">Máx (ms)</th><th>Database</th><th>Query</th></tr></thead>
+      <tbody id="tbody-slow"></tbody>
+    </table></div>
+  </div>
+
+  <div class="charts-row">
+    <div class="table-card perf-section" style="margin-bottom:0">
+      <div class="table-header"><div class="section-heading">Checkpoints <span class="section-count" id="chk-count">0</span></div></div>
+      <div class="table-wrap" style="max-height:420px;overflow:auto"><table>
+        <thead><tr><th>Horário</th><th>Motivo</th><th style="text-align:right">Buffers</th><th style="text-align:right">Write (s)</th><th style="text-align:right">Sync (s)</th><th style="text-align:right">Distância (MB)</th><th>Pós-recovery</th></tr></thead>
+        <tbody id="tbody-chk"></tbody>
+      </table></div>
+    </div>
+    <div class="table-card perf-section" style="margin-bottom:0">
+      <div class="table-header"><div class="section-heading">Autovacuum mais longos <span class="section-count" id="av-count">0</span></div></div>
+      <div class="table-wrap" style="max-height:420px;overflow:auto"><table>
+        <thead><tr><th>Horário</th><th>Tabela</th><th>Tipo</th><th style="text-align:right">Duração (s)</th><th style="text-align:right">Mortas não removíveis</th></tr></thead>
+        <tbody id="tbody-av"></tbody>
+      </table></div>
+    </div>
+  </div>
+
+  <div class="table-card perf-section">
+    <div class="table-header"><div class="section-heading">Maiores Arquivos Temporários <span class="section-count" id="temp-count">0</span></div></div>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Horário</th><th style="text-align:right">Tamanho (MB)</th><th>Database</th><th>Usuário</th><th>Query</th></tr></thead>
+      <tbody id="tbody-temp"></tbody>
+    </table></div>
+  </div>
+
+  <div class="table-card perf-section">
+    <div class="table-header"><div class="section-heading">Esperas de Lock <span class="section-count" id="lock-count">0</span></div></div>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Horário</th><th style="text-align:right">Espera (ms)</th><th>Modo</th><th>Objeto</th><th>Bloqueadores (DETAIL)</th><th>Query</th></tr></thead>
+      <tbody id="tbody-lock"></tbody>
+    </table></div>
+  </div>
+
+  <div class="table-card perf-section" id="card-episodes" style="display:none">
+    <div class="table-header">
+      <div class="section-heading">Indisponibilidade <span class="section-count" id="ep-count">0</span></div>
+      <div style="font-size:12px;color:var(--text3)" id="ep-summary"></div>
+    </div>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Início</th><th>Fim</th><th style="text-align:right">Downtime</th><th>Causa</th><th>Processo</th><th style="text-align:right">FATAL durante</th><th>Query culpada</th></tr></thead>
+      <tbody id="tbody-episodes"></tbody>
+    </table></div>
+  </div>
+
+  <div class="table-card perf-section">
+    <div class="table-header"><div class="section-heading">Ciclo de Vida do Servidor <span class="section-count" id="life-count">0</span></div></div>
+    <div class="table-wrap"><table>
+      <thead><tr><th style="width:200px">Horário</th><th style="width:90px">Nível</th><th style="width:100px">Tipo</th><th>Evento</th></tr></thead>
+      <tbody id="tbody-life"></tbody>
+    </table></div>
+  </div>
+</div>
+
+<!-- ══════ TAB: AMOSTRAGEM ══════ -->
+<div class="tab-page" id="page-samples">
+  <div class="table-card">
+    <div class="table-header">
+      <div class="section-heading">Log Finder</div>
+      <div style="display:flex;gap:12px">
+        <input type="text" id="searchInput" class="filter-input" placeholder="Filtrar por texto, query, PID, user...">
+        <select id="levelFilter" class="filter-select">
+          <option value="ALL">Todos</option>
+          <option value="ERROR">ERROR</option>
+          <option value="FATAL">FATAL/PANIC</option>
+          <option value="WARNING">WARNING</option>
+          <option value="LOG">LOG</option>
+          <option value="NOTICE">NOTICE</option>
+          <option value="INFO">INFO</option>
+          <option value="DEBUG">DEBUG</option>
+          <option value="NOISE">Somente ruído</option>
+        </select>
+      </div>
+    </div>
+    <div style="margin-bottom:12px;font-size:12px;color:var(--text3)" id="sampleCountDisplay">Carregue um arquivo.</div>
+    <div class="raw-log-container" id="rawLogsContainer"><div class="empty-state">Nenhum dado.</div></div>
+  </div>
+</div>
+
+<!-- ══════ TAB: RECOMENDAÇÕES ══════ -->
+<div class="tab-page" id="page-recommendations">
+  <div class="table-card">
+    <div class="table-header">
+      <div class="section-heading">Recomendações Ativas <span class="section-count" id="rec-count">0</span></div>
+      <div style="font-size:12px;color:var(--text3)">Ações sugeridas pelo DBA Virtual com base nas anomalias detectadas no log carregado.</div>
+    </div>
+    <details class="thr-panel">
+      <summary>&#9881; Ajustar thresholds das regras</summary>
+      <div class="thr-grid" id="thresholdsGrid"></div>
+      <div style="margin-top:10px"><button class="btn-sm" data-action="reset-thresholds">Restaurar padrões</button></div>
+    </details>
+    <div id="recommendations-container" class="rec-grid">
+      <div class="empty-state" style="grid-column: 1 / -1; margin-top:20px;">Carregue um arquivo de log para análise.</div>
+    </div>
+  </div>
+</div>
+
+</main>
+
+<script src="dashboard.js"></script>
+</body>
+</html>

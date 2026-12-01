@@ -1,0 +1,21 @@
+{
+  "name": "azure-postgres-serverlog-analysis",
+  "version": "3.0.0",
+  "private": true,
+  "description": "Dashboard offline para análise de logs do Azure Database for PostgreSQL Flexible Server",
+  "scripts": {
+    "build": "node build.mjs",
+    "watch": "node build.mjs --watch",
+    "test": "node --test tests/"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "devDependencies": {
+    "@hugeicons/core-free-icons": "4.4.0",
+    "@hugeicons/react": "1.1.10",
+    "esbuild": "0.28.2",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  }
+}

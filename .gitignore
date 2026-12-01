@@ -1,4 +1,16 @@
+# Logs reais podem conter dados sensíveis: nunca versionar
 *.log
 *.txt
 *.csv
+*.json
+*.ndjson
 template_dashboard.html
+node_modules/
+
+# Bundle da UI: gerado localmente com `npm run build`
+dist/
+
+# Exceções: fixtures anonimizadas dos testes e manifestos do projeto
+!tests/fixtures/**
+!package.json
+!package-lock.json
