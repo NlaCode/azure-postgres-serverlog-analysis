@@ -1,0 +1,27 @@
+2026-08-09 22:00:00 UTC-66b6a1f0.1a2b-LOG:  connection received: host=10.1.2.3 port=51234
+2026-08-09 22:00:01 UTC-66b6a1f0.1a2b-LOG:  connection authorized: user=app_user database=vendas application_name=api
+2026-08-09 22:00:02 UTC-66b6a1f0.1a2b-ERROR:  duplicate key value violates unique constraint "pedido_pkey"
+2026-08-09 22:00:02 UTC-66b6a1f0.1a2b-DETAIL:  Key (id)=(42) already exists.
+2026-08-09 22:00:02 UTC-66b6a1f0.1a2b-STATEMENT:  INSERT INTO pedido (id, cliente)
+	VALUES (42, 'joão@exemplo.com')
+2026-08-09 22:00:03 UTC-66b6a1f0.1a2b-LOG:  duration: 1532.118 ms  statement: SELECT *
+	FROM pedido
+	WHERE cliente = 'ação' AND id IN (1, 2, 3)
+2026-08-09 22:00:04 UTC-66b6a1f0.1a2b-LOG:  duration: 2100.5 ms  statement: SELECT * FROM pedido WHERE cliente = 'outro' AND id IN (7, 8)
+2026-08-09 22:05:00 UTC-66b5f000.11-LOG:  checkpoint starting: wal
+2026-08-09 22:05:30 UTC-66b5f000.11-LOG:  checkpoint complete: wrote 1234 buffers (7.5%); 0 WAL file(s) added, 1 removed, 2 recycled; write=29.8 s, sync=0.010 s, total=30.012 s; sync files=40, longest=0.005 s, average=0.001 s; distance=524288 kB, estimate=600000 kB
+2026-08-09 22:06:00 UTC-66b5f000.11-LOG:  checkpoints are occurring too frequently (25 seconds apart)
+2026-08-09 22:06:00 UTC-66b5f000.11-HINT:  Consider increasing the configuration parameter "max_wal_size".
+2026-08-09 22:07:00 UTC-66b6a2aa.33-LOG:  automatic vacuum of table "vendas.public.pedido": index scans: 1
+	pages: 0 removed, 5000 remain, 0 skipped due to pins, 0 skipped frozen
+	tuples: 100 removed, 90000 remain, 250000 are dead but not yet removable, oldest xmin: 123456
+	system usage: CPU: user: 1.00 s, system: 0.20 s, elapsed: 700.50 s
+2026-08-09 22:08:00 UTC-66b6a1f0.1a2b-LOG:  temporary file: path "base/pgsql_tmp/pgsql_tmp1234.0", size 104857600
+2026-08-09 22:08:00 UTC-66b6a1f0.1a2b-STATEMENT:  SELECT * FROM pedido ORDER BY cliente
+2026-08-09 22:09:00 UTC-66b6a3bb.44-LOG:  process 4321 still waiting for ShareLock on transaction 99887 after 1000.123 ms
+2026-08-09 22:09:00 UTC-66b6a3bb.44-DETAIL:  Process holding the lock: 1234. Wait queue: 4321.
+2026-08-09 22:09:00 UTC-66b6a3bb.44-STATEMENT:  UPDATE pedido SET status = 'x' WHERE id = 1
+2026-08-09 22:10:00 UTC-66b6a4cc.55-FATAL:  password authentication failed for user "hacker"
+2026-08-09 22:11:00 UTC-66b5f000.1-LOG:  received fast shutdown request
+2026-08-09 22:11:05 UTC-66b5f001.1-LOG:  database system is ready to accept connections
+2026-08-09 22:12:00 UTC-66b6a1f0.1a2b-LOG:  disconnection: session time: 0:12:00.000 user=app_user database=vendas host=10.1.2.3 port=51234

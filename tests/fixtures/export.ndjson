@@ -1,0 +1,2 @@
+{"time":"2026-08-09T22:00:00Z","properties":{"errorLevel":"FATAL","processId":5,"message":"remaining connection slots are reserved for roles with the SUPERUSER attribute"}}
+{"time":"2026-08-09T23:00:00Z","properties":{"errorLevel":"LOG","processId":6,"message":"connection received: host=10.0.0.1 port=2"}}

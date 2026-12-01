@@ -1,0 +1,4 @@
+{"records": [
+  {"time": "2026-08-09T22:00:00.000Z", "category": "PostgreSQLLogs", "properties": {"errorLevel": "ERROR", "processId": 77, "sqlerrcode": "40P01", "message": "deadlock detected"}},
+  {"time": "2026-08-09T22:00:05.000Z", "category": "PostgreSQLLogs", "properties": {"errorLevel": "LOG", "processId": 78, "message": "checkpoint starting: time"}}
+]}

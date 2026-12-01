@@ -1,0 +1,4 @@
+2026-08-09 22:00:00 UTC [1234]: db=vendas,user=app_user,app=PostgreSQL JDBC Driver,client=10.0.0.5 LOG:  connection received: host=10.0.0.5 port=5000
+2026-08-09 22:00:01 UTC [1234]: db=vendas,user=app_user,app=PostgreSQL JDBC Driver,client=10.0.0.5 ERROR:  relation "clientes" does not exist at character 15
+2026-08-09 22:00:01 UTC [1234]: db=vendas,user=app_user,app=PostgreSQL JDBC Driver,client=10.0.0.5 STATEMENT:  SELECT * FROM clientes
+2026-08-09 22:00:02 UTC [999]: db=[unknown],user=[unknown],app=[unknown],client=[local] LOG:  checkpoint starting: time

@@ -1,0 +1,5 @@
+TimeGenerated [UTC],Category,errorLevel_s,processId_d,sqlerrcode_s,Message
+"2026-08-09T22:00:00.000Z",PostgreSQLLogs,LOG,1234,00000,"2026-08-09 22:00:00 UTC-66b6a1f0.1a2b-LOG:  connection received: host=10.1.2.3 port=1"
+"2026-08-09T22:00:01.000Z",PostgreSQLLogs,ERROR,1234,23505,"2026-08-09 22:00:01 UTC-66b6a1f0.1a2b-ERROR:  duplicate key value violates unique constraint ""pedido_pkey"""
+"2026-08-09T22:00:02.000Z",PostgreSQLLogs,LOG,1234,00000,"2026-08-09 22:00:02 UTC-66b6a1f0.1a2b-LOG:  duration: 3000.0 ms  statement: SELECT 1,
+ 2"
